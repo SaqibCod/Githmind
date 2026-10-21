@@ -32,7 +32,14 @@ function isActive(pathname: string, href: string, exact: boolean) {
   return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  children,
+  mainClassName,
+}: {
+  children: React.ReactNode;
+  /** Extra classes for the main column — settings caps its width at 880px. */
+  mainClassName?: string;
+}) {
   const pathname = usePathname();
   const { data: user } = useCurrentUser();
 
@@ -88,7 +95,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <main className="flex min-w-0 shrink grow-999 basis-140 flex-col gap-5 px-4 pt-6 pb-8 sm:gap-7 sm:px-12 sm:py-10">
+      <main
+        className={cn(
+          "flex min-w-0 shrink grow-999 basis-140 flex-col gap-5 px-4 pt-6 pb-8 sm:gap-7 sm:px-12 sm:py-10",
+          mainClassName
+        )}
+      >
         {children}
       </main>
     </div>

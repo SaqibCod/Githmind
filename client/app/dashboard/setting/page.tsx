@@ -1,18 +1,17 @@
-"use client";
-
+import { SettingsView } from "@/components/dashboard/settings-view";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { RequireAuth } from "@/components/providers/require-auth";
-import { AppShell } from "@/components/layout/app-shell";
-import { SettingsDashboard } from "@/components/dashboard/settings-dashboard";
 
+/**
+ * Settings, ported from docs/design/githMind UI Design.html → "githMind
+ * Settings". The design caps this column at 880px, unlike the other app pages.
+ */
 export default function SettingsPage() {
   return (
     <RequireAuth>
-      <AppShell
-        title="Settings"
-        description="Profile, appearance, and account preferences"
-      >
-        <SettingsDashboard />
-      </AppShell>
+      <DashboardShell mainClassName="max-w-220">
+        <SettingsView />
+      </DashboardShell>
     </RequireAuth>
   );
 }

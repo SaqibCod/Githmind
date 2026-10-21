@@ -242,6 +242,9 @@
   --text-gm-xs--line-height: normal;
   --text-gm-sm: 13px;
   --text-gm-sm--line-height: normal;
+  /* the raw stack-trace box on the repo overview, the one half-pixel size */
+  --text-gm-code: 12.5px;
+  --text-gm-code--line-height: normal;
   --text-gm-base: 14px;
   --text-gm-base--line-height: normal;
   --text-gm-md: 15px;
@@ -328,6 +331,9 @@
   --animate-gm-spin-orbit: gm-spin 14s linear infinite;
   --animate-gm-spin-ring: gm-spin 12s linear infinite;
   --animate-gm-spin-med: gm-spin 1.3s linear infinite;
+  --animate-gm-spin-1s: gm-spin 1s linear infinite;
+  /* indeterminate bar for "listing files", before a total is known */
+  --animate-gm-slide: gm-slide 1.6s ease-in-out infinite;
   --animate-gm-spin-fast: gm-spin 0.9s linear infinite;
   --animate-gm-bob: gm-bob 7s ease-in-out infinite alternate;
   --animate-gm-plate: gm-plate 3s ease-in-out infinite alternate;
@@ -369,6 +375,10 @@
   @keyframes gm-shimmer {
     0% { transform: translateX(-100%); }
     100% { transform: translateX(250%); }
+  }
+  @keyframes gm-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(320%); }
   }
   @keyframes gm-scene {
     0% { opacity: 0; filter: blur(18px); transform: scale(0.9); }

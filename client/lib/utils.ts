@@ -12,7 +12,7 @@ import { extendTailwindMerge } from "tailwind-merge"
  * in the font-size group, letting a size and a colour coexist.
  */
 const GM_FONT_SIZES = [
-  "gm-2xs", "gm-xs", "gm-sm", "gm-base", "gm-md", "gm-lg", "gm-xl",
+  "gm-2xs", "gm-xs", "gm-sm", "gm-code", "gm-base", "gm-md", "gm-lg", "gm-xl",
   "gm-2xl", "gm-3xl",
   "gm-d-2xs", "gm-d-xs", "gm-d-sm", "gm-d-md", "gm-d-lg", "gm-d-xl",
   "gm-d-2xl", "gm-d-3xl", "gm-d-4xl", "gm-d-5xl", "gm-d-6xl",

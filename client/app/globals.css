@@ -263,6 +263,10 @@
   --text-gm-d-xs--line-height: normal;
   --text-gm-d-sm: 26px;
   --text-gm-d-sm--line-height: normal;
+  /* 28px sits between d-sm and d-md: chat's "unlocks after indexing" heading,
+     and the mobile size of every app-page h1 */
+  --text-gm-d-smd: 28px;
+  --text-gm-d-smd--line-height: normal;
   --text-gm-d-md: 30px;
   --text-gm-d-md--line-height: normal;
   --text-gm-d-lg: 32px;
@@ -302,6 +306,7 @@
 
   /* -- radii: the design's own ladder (shadcn's --radius-* ladder above is
         driven by --radius and must keep its current values) --------------- */
+  --radius-gm-2xs: 6px;
   --radius-gm-xs: 8px;
   --radius-gm-sm: 9px;
   --radius-gm-md: 12px;
@@ -324,6 +329,11 @@
   /* the signed-in app pages drop the blur and just slide up */
   --animate-gm-rise-xs: gm-rise-xs 0.5s ease both;
   --animate-gm-pulse: gm-pulse 1.6s ease-in-out infinite;
+  /* chat runs its skeletons and dots a touch softer and faster than the
+     repositories list does */
+  --animate-gm-pulse-soft: gm-pulse-soft 1.4s ease-in-out infinite;
+  --animate-gm-dots-soft: gm-dots-soft 1.4s ease-in-out infinite;
+  --animate-gm-rise-2xs: gm-rise-2xs 0.45s ease both;
   --animate-gm-shimmer: gm-shimmer 1.6s ease-in-out infinite;
   --animate-gm-scene: gm-scene 18s ease-in-out infinite both;
   --animate-gm-cap: gm-cap 18s ease-in-out infinite both;
@@ -367,6 +377,19 @@
   @keyframes gm-rise-xs {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes gm-rise-2xs {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes gm-pulse-soft {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+  @keyframes gm-dots-soft {
+    0%, 20% { opacity: 0.25; }
+    40% { opacity: 1; }
+    100% { opacity: 0.25; }
   }
   @keyframes gm-pulse {
     0%, 100% { opacity: 0.5; }
@@ -718,6 +741,9 @@
 @utility gm-avatar-fill {
   background: linear-gradient(135deg, var(--color-gm-violet), var(--color-gm-orange));
 }
+@utility gm-scroll-thin {
+  scrollbar-width: thin;
+}
 @utility gm-marquee-mask {
   mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
@@ -756,6 +782,90 @@
 .dark .gm-app-tone {
   --gm-glow1: rgba(245, 166, 91, 0.09);
   --gm-line2: rgba(255, 255, 255, 0.16);
+}
+
+/* Chat sits a shade cooler again than the other signed-in pages. */
+.gm-chat-tone {
+  --gm-glow1: rgba(245, 166, 91, 0.14);
+}
+.dark .gm-chat-tone {
+  --gm-glow1: rgba(245, 166, 91, 0.08);
+}
+
+/* Assistant markdown. Streamdown emits the tags; these pin its typography to
+   the design's scale instead of its own defaults. */
+.gm-prose {
+  font-size: var(--text-gm-md);
+  line-height: var(--leading-gm-body);
+  color: var(--gm-text);
+}
+.gm-prose p {
+  margin: 0;
+}
+.gm-prose p + p,
+.gm-prose p + ul,
+.gm-prose p + ol,
+.gm-prose ul + p,
+.gm-prose ol + p {
+  margin-top: 0.875rem;
+}
+/* doubled class: streamdown/styles.css also targets `code` and would
+   otherwise win on font-size (0.875em) and border-radius */
+.gm-prose.gm-prose :not(pre) > code {
+  font-family: var(--font-gm-mono);
+  font-size: var(--text-gm-sm);
+  padding: 2px 6px;
+  border-radius: var(--radius-gm-2xs);
+  background: var(--gm-code-bg);
+}
+/* A bare <pre> — what Streamdown emits mid-stream, before it highlights. */
+.gm-prose pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-gm-md);
+  border: 1px solid var(--gm-line);
+  background: var(--gm-code-bg);
+  font-family: var(--font-gm-mono);
+  font-size: var(--text-gm-sm);
+  line-height: var(--leading-gm-loose);
+  color: var(--gm-text);
+  overflow-x: auto;
+}
+.gm-prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Once highlighted, Streamdown wraps the <pre> in a card *and* an inner
+   scroll box, each with its own border, background and padding. The design
+   draws one block, so the outer wrapper takes the block styling and the two
+   inner layers are flattened. Its copy/download controls are left alone. */
+.gm-prose.gm-prose > div:has(> div > pre) {
+  margin: 0;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--gm-line);
+  border-radius: var(--radius-gm-md);
+  background: var(--gm-code-bg);
+  overflow: hidden;
+}
+.gm-prose.gm-prose div:has(> pre) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 14px 16px;
+  font-size: var(--text-gm-sm);
+}
+.gm-prose.gm-prose div:has(> pre) > pre {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+/* the design's code block carries no line-number gutter */
+.gm-prose.gm-prose pre code > span::before {
+  content: none !important;
 }
 
 /* Keyboard focus ring. Every design page except the landing defines this;

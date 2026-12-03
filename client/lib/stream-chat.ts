@@ -43,6 +43,7 @@ export async function streamChatMessage(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let receivedDone = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -78,6 +79,7 @@ export async function streamChatMessage(
         } else if (event === "assistant_message") {
           handlers.onAssistantMessage?.(JSON.parse(data) as ChatMessage);
         } else if (event === "done") {
+          receivedDone = true;
           handlers.onDone?.();
         }
       } catch (err) {
@@ -87,6 +89,7 @@ export async function streamChatMessage(
       }
     }
   }
-
-  handlers.onDone?.();
+  if (!receivedDone) {
+    handlers.onError?.(new Error("Chat stream ended before completion"));
+  }
 }

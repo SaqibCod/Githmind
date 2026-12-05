@@ -2,151 +2,165 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 
-import { ChatComposer } from "@/components/chat/chat-composer";
-import { ChatMessages } from "@/components/chat/chat-messages";
-import { ChatSidebar } from "@/components/chat/chat-sidebar";
-import { IndexingState } from "@/components/chat/indexing-state";
-import { AppShell } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowLeftIcon, ChatBubbleIcon } from "@/components/icons/chat-icons";
+import { StatusChip } from "@/components/dashboard/status-chip";
 import {
   useChatMessages,
   useChatSessions,
   useCreateChatSession,
   useStreamChat,
 } from "@/hooks/use-chat";
-import { useIndexStatus, useRepository } from "@/hooks/use-repos";
+import { useCurrentUser } from "@/hooks/use-auth";
+import { useRepository } from "@/hooks/use-repos";
+
+import { ChatComposer } from "./chat-composer";
+import { CHAT_COPY } from "./chat-content";
+import { ChatBlockedState, ChatEmptyState } from "./chat-empty-states";
+import { ChatSessions } from "./chat-sessions";
+import {
+  AssistantTurn,
+  FailedTurn,
+  StreamingTurn,
+  ThinkingTurn,
+  UserBubble,
+} from "./chat-thread";
 
 export function ChatView({ repoId }: { repoId: string }) {
-  const repoQuery = useRepository(repoId);
-  const isIndexing = repoQuery.data?.indexStatus === "INDEXING";
-  const statusQuery = useIndexStatus(
-    repoId,
-    isIndexing || repoQuery.data?.indexStatus === "PENDING"
-  );
-
-  const indexStatus =
-    statusQuery.data?.indexStatus ?? repoQuery.data?.indexStatus;
-  const ready = indexStatus === "READY";
-
-  const sessionsQuery = useChatSessions(repoId, ready);
+  const { data: user } = useCurrentUser();
+  const { data: repo } = useRepository(repoId);
+  const { data: sessions } = useChatSessions(repoId);
   const createSession = useCreateChatSession(repoId);
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
-    null
-  );
-  const autoCreateRef = useRef(false);
 
-  const sessionId =
-    selectedSessionId ?? sessionsQuery.data?.[0]?.id ?? null;
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const messagesQuery = useChatMessages(sessionId);
-  const { send, stop, streaming, streamText } = useStreamChat(sessionId);
+  const sessionList = sessions ?? [];
+  // default to the newest session once the list arrives
+  const activeSessionId = activeId ?? sessionList[0]?.id ?? null;
 
+  const { data: messages } = useChatMessages(activeSessionId);
+  const { send, stop, streaming, streamText } = useStreamChat(activeSessionId);
+
+  const thread = messages ?? [];
+  const lastMessage = thread[thread.length - 1];
+
+  // The backend only persists the assistant row once the stream completes, so
+  // a turn that ends with the user's own message is one that never finished.
+  const lastTurnFailed = !streaming && lastMessage?.role === "USER";
+
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!ready || sessionsQuery.isLoading) return;
-    if (sessionsQuery.data && sessionsQuery.data.length > 0) return;
-    if (
-      !sessionsQuery.isSuccess ||
-      (sessionsQuery.data?.length ?? 0) > 0 ||
-      autoCreateRef.current
-    ) {
-      return;
-    }
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [thread.length, streamText]);
 
-    autoCreateRef.current = true;
-    createSession.mutate(undefined, {
-      onSuccess: (session) => setSelectedSessionId(session.id),
-      onError: () => {
-        autoCreateRef.current = false;
+  const ready = repo?.indexStatus === "READY";
+  const hasSessions = sessionList.length > 0;
+
+  function startSession(title: string) {
+    createSession.mutate(title || undefined, {
+      onSuccess: (session) => {
+        setActiveId(session.id);
+        setDrawerOpen(false);
       },
     });
-  }, [
-    ready,
-    sessionsQuery.isLoading,
-    sessionsQuery.isSuccess,
-    sessionsQuery.data,
-    createSession,
-  ]);
-
-  if (repoQuery.isLoading) {
-    return (
-      <AppShell title="Loading chat…">
-        <div className="grid flex-1 gap-4 p-4 md:grid-cols-[18rem_1fr]">
-          <Skeleton className="min-h-80 rounded-2xl" />
-          <Skeleton className="min-h-80 rounded-2xl" />
-        </div>
-      </AppShell>
-    );
   }
-
-  if (repoQuery.isError || !repoQuery.data) {
-    return (
-      <AppShell title="Repository unavailable">
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
-          <p className="text-sm text-muted-foreground">
-            {(repoQuery.error as Error)?.message ?? "Repository not found"}
-          </p>
-          <Button render={<Link href="/dashboard" />}>Back to dashboard</Button>
-        </div>
-      </AppShell>
-    );
-  }
-
-  const repo = repoQuery.data;
 
   return (
-    <AppShell
-      title={repo.fullName}
-      description={
-        ready
-          ? "Ask questions grounded in this repository"
-          : "Waiting for indexing to finish"
-      }
-      actions={
-        <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
-          <ArrowLeft data-icon="inline-start" />
-          Repos
-        </Button>
-      }
-    >
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <ChatSidebar
-          repo={{
-            ...repo,
-            indexStatus: indexStatus ?? repo.indexStatus,
-            filesProcessed:
-              statusQuery.data?.filesProcessed ?? repo.filesProcessed,
-            filesTotal: statusQuery.data?.filesTotal ?? repo.filesTotal,
-            chunkCount: statusQuery.data?.chunkCount ?? repo.chunkCount,
-            errorMessage: statusQuery.data?.errorMessage ?? repo.errorMessage,
-          }}
-          sessionId={sessionId}
-          onSelectSession={setSelectedSessionId}
-        />
-
-        <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col">
-          {!ready ? (
-            <IndexingState repo={repo} status={statusQuery.data} />
-          ) : (
-            <>
-              <ChatMessages
-                repo={repo}
-                messages={messagesQuery.data ?? []}
-                streamText={streamText}
-                isLoading={messagesQuery.isLoading}
-              />
-              <ChatComposer
-                disabled={!sessionId}
-                streaming={streaming}
-                onSend={send}
-                onStop={stop}
-              />
-            </>
-          )}
-        </section>
+    <div className="gm-motion gm-app-tone gm-chat-tone flex h-svh flex-col overflow-hidden font-gm-sans text-gm-text sm:flex-row gm-app-glow">
+      {/* mobile-only top bar; the desktop header lives inside the thread pane */}
+      <div className="flex flex-none items-center gap-3 border-b border-gm-line bg-gm-side px-3 py-2.5 sm:hidden">
+        <Link
+          href="/dashboard"
+          aria-label="Back to repositories"
+          className="flex size-10 items-center justify-center rounded-gm-md text-gm-muted"
+        >
+          <ArrowLeftIcon className="size-5" />
+        </Link>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-gm-md font-medium text-gm-strong">
+            {repo?.fullName ?? " "}
+          </span>
+          <span className="text-gm-xs text-gm-ok-t">{ready ? "Ready" : ""}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen((v) => !v)}
+          aria-expanded={drawerOpen}
+          className="flex h-10 items-center gap-2 rounded-full border border-gm-line2 bg-gm-pill px-3.5 text-gm-sm font-medium text-gm-text"
+        >
+          <ChatBubbleIcon className="size-4" />
+          {CHAT_COPY.chatsDrawer}
+        </button>
       </div>
-    </AppShell>
+
+      <ChatSessions
+        sessions={sessionList}
+        activeSessionId={activeSessionId}
+        onSelect={(id) => {
+          setActiveId(id);
+          setDrawerOpen(false);
+        }}
+        onCreate={startSession}
+        creating={createSession.isPending}
+        open={drawerOpen}
+        user={user}
+      />
+
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="hidden flex-none flex-wrap items-center justify-between gap-3 border-b border-gm-line px-8 py-4 sm:flex">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="text-gm-lg font-medium text-gm-strong">
+              {repo?.fullName ?? " "}
+            </span>
+            {/* py-0.75: the chat header sets this chip 1px tighter than the
+                repositories list and repo overview do */}
+            {repo && (
+              <StatusChip tone={ready ? "ok" : "vi"} className="py-0.75">
+                {repo.indexStatus}
+              </StatusChip>
+            )}
+          </div>
+          <Link
+            href={`/dashboard/overview?repo=${repoId}`}
+            className="text-gm-sm text-gm-link"
+          >
+            {CHAT_COPY.indexingOverview}
+          </Link>
+        </header>
+
+        {!ready && repo ? (
+          <ChatBlockedState repoId={repoId} />
+        ) : !hasSessions ? (
+          <ChatEmptyState
+            repoName={repo?.fullName ?? "this repository"}
+            onNewChat={() => startSession("")}
+          />
+        ) : (
+          <>
+            <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto gm-scroll-thin">
+              <div className="mx-auto flex max-w-195 flex-col gap-5.5 px-4 py-5 sm:gap-7.5 sm:p-8">
+                {thread.map((message) =>
+                  message.role === "USER" ? (
+                    <UserBubble key={message.id} content={message.content} />
+                  ) : (
+                    <AssistantTurn key={message.id} message={message} />
+                  )
+                )}
+
+                {streaming && !streamText && <ThinkingTurn />}
+                {streaming && streamText && <StreamingTurn text={streamText} />}
+                {lastTurnFailed && (
+                  <FailedTurn onRetry={() => send(lastMessage.content)} />
+                )}
+              </div>
+            </div>
+
+            <ChatComposer busy={streaming} onSend={send} onStop={stop} />
+          </>
+        )}
+      </section>
+    </div>
   );
 }

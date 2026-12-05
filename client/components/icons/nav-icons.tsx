@@ -49,6 +49,24 @@ export function SyncIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** Sign out — a door with an arrow leaving it. */
+export function SignOutIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...strokeProps} {...props}>
+      <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9" />
+    </svg>
+  );
+}
+
+/** Success tick, shown in the repo overview's "Ready to chat" badge. */
+export function CheckIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...strokeProps} strokeWidth="2.4" {...props}>
+      <path d="M5 12l5 5L20 7" />
+    </svg>
+  );
+}
+
 /**
  * Empty-state glyph: an open wireframe hexagon. Unlike `GithMindMark` this is
  * a hollow outline with no coloured facets — the design uses it to say
